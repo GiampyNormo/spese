@@ -16,6 +16,19 @@
 </head>
 <body>
 
+  <!-- Schermata di blocco (PIN). Visibile di default: nasconde l'app finché non si sblocca -->
+  <div id="lockScreen">
+    <div class="lock-inner">
+      <div class="lock-logo">✦</div>
+      <div class="lock-title">Spese</div>
+      <div class="lock-sub" id="lockSub">Inserisci il codice</div>
+      <div class="lock-dots" id="lockDots"></div>
+      <div class="lock-error" id="lockError"></div>
+      <div class="lock-pad" id="lockPad"></div>
+      <button class="lock-alt" id="lockAlt"></button>
+    </div>
+  </div>
+
   <header class="app-header" id="appHeader">
     <div class="month-nav" id="monthNav">
       <button class="month-arrow" id="monthPrev" aria-label="Mese precedente">‹</button>
@@ -129,5 +142,6 @@
 
   <script src="js/app.js"></script>
   <script src="js/ai.js"></script>
+  <script src="js/lock.js"></script>
 </body>
 </html>

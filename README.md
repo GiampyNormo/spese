@@ -11,6 +11,7 @@ Grafica dark ispirata a Money Manager. Vanilla HTML/CSS/JS, nessun build. Tutti 
 - Statistiche con grafico a ciambella per categoria
 - Vista Conti con saldi (saldo iniziale + entrate − uscite)
 - **Assistente AI**: scrivi o detta «12 euro di pizza con la carta e ieri 30 di benzina in contanti» → Claude estrae le transazioni e le propone da confermare
+- **Blocco con PIN**: codice di 6 cifre all'apertura; i dati sul dispositivo sono cifrati (AES-GCM, chiave derivata dal PIN via PBKDF2). Il PIN non viene mai salvato.
 - Backup/ripristino in JSON
 
 ## Uso
@@ -21,7 +22,9 @@ Per attivare l'assistente AI serve una chiave API Anthropic (da [console.anthrop
 
 ## Privacy
 
-Il codice di questo repository non contiene dati personali. Spese, conti e chiave API vivono esclusivamente nel `localStorage` del browser/telefono e non vengono mai caricati qui.
+Il codice di questo repository non contiene dati personali. Spese, conti e chiave API vivono esclusivamente nel `localStorage` del browser/telefono, **in forma cifrata** (sbloccabili solo col PIN), e non vengono mai caricati qui.
+
+Se dimentichi il PIN i dati non sono recuperabili: conviene esportare ogni tanto un backup da *Altro → Dati → Esporta backup*.
 
 ## Sviluppo locale
 

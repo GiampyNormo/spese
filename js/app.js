@@ -34,8 +34,6 @@ function catById(id) {
 }
 
 /* ---------- Stato ---------- */
-const DB_KEY = 'spese.v1';
-
 function defaults() {
   return {
     tx: [],
@@ -48,22 +46,28 @@ function defaults() {
   };
 }
 
-function loadState() {
-  try {
-    const raw = localStorage.getItem(DB_KEY);
-    if (raw) {
-      const s = JSON.parse(raw);
-      if (s && Array.isArray(s.tx) && Array.isArray(s.accounts)) {
-        s.settings = Object.assign(defaults().settings, s.settings || {});
-        return s;
-      }
-    }
-  } catch (e) { console.warn('Stato corrotto, riparto da zero', e); }
-  return defaults();
+// Lo stato reale viene caricato (decifrato) solo dopo lo sblocco con il PIN.
+// Prima dello sblocco `state` contiene solo i valori di default (nessun dato utente).
+let state = defaults();
+
+// Salvataggio cifrato: la scrittura è delegata al Vault (lock.js), che cifra
+// con la chiave in memoria derivata dal PIN. Le scritture sono concatenate
+// per evitare che due cifrature contemporanee si sovrascrivano.
+let _saveChain = Promise.resolve();
+function save() {
+  _saveChain = _saveChain
+    .then(() => Vault.store(state))
+    .catch((e) => console.error('Salvataggio non riuscito', e));
+  return _saveChain;
 }
 
-const state = loadState();
-function save() { localStorage.setItem(DB_KEY, JSON.stringify(state)); }
+// Chiamata da lock.js dopo lo sblocco (o dopo la creazione del PIN).
+function unlockApp(loadedState) {
+  state = (loadedState && Array.isArray(loadedState.tx) && Array.isArray(loadedState.accounts))
+    ? loadedState : defaults();
+  state.settings = Object.assign(defaults().settings, state.settings || {});
+  render();
+}
 
 const ui = {
   tab: 'home',
@@ -365,6 +369,15 @@ function renderSettings() {
     </div>
 
     <div class="settings-group">
+      <div class="settings-title">🔒 Sicurezza</div>
+      <div class="settings-card">
+        <div class="row"><button class="btn secondary small grow" id="btnChangePin">Cambia codice</button>
+        <button class="btn secondary small grow" id="btnLockNow">Blocca ora</button></div>
+      </div>
+      <p class="settings-note">L'app si blocca a ogni apertura e i dati sono cifrati sul dispositivo con il tuo codice. <b>Se dimentichi il codice i dati non sono recuperabili</b>: tieni sempre un backup (qui sotto).</p>
+    </div>
+
+    <div class="settings-group">
       <div class="settings-title">Dati</div>
       <div class="settings-card">
         <div class="row"><button class="btn secondary small grow" id="btnExport">Esporta backup</button>
@@ -374,6 +387,9 @@ function renderSettings() {
       <input type="file" id="importFile" accept="application/json" class="hidden">
       <p class="settings-note">${state.tx.length} transazioni salvate su questo dispositivo.</p>
     </div>`;
+
+  $('#btnChangePin').addEventListener('click', () => Lock.changePin());
+  $('#btnLockNow').addEventListener('click', () => location.reload());
 
   $('#setApiKey').addEventListener('change', (e) => { s.apiKey = e.target.value.trim(); save(); toast('Chiave salvata'); });
   $('#setModel').addEventListener('change', (e) => { s.model = e.target.value; save(); });
@@ -541,7 +557,7 @@ function render() {
   ({ home: renderHome, stats: renderStats, accounts: renderAccounts, settings: renderSettings }[ui.tab])();
 }
 
-render();
+/* Il primo render() avviene dopo lo sblocco: vedi unlockApp() e js/lock.js */
 
 /* ---------- Service worker ---------- */
 if ('serviceWorker' in navigator && location.protocol === 'https:') {

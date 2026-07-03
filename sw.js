@@ -1,10 +1,11 @@
-const CACHE = 'spese-v1';
+const CACHE = 'spese-v2';
 const ASSETS = [
   './',
   './index.html',
   './css/style.css',
   './js/app.js',
   './js/ai.js',
+  './js/lock.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png'

@@ -1,0 +1,31 @@
+# Spese ✦
+
+PWA per tracciare le spese personali, con inserimento manuale e assistente AI (Claude) a cui basta dettare o scrivere per registrare le transazioni in automatico.
+
+Grafica dark ispirata a Money Manager. Vanilla HTML/CSS/JS, nessun build. Tutti i dati restano **solo sul dispositivo** (localStorage): niente server, niente account.
+
+## Funzioni
+
+- Riepilogo mensile Entrate / Uscite / Saldo
+- Transazioni raggruppate per giorno, con categorie a icone e conti
+- Statistiche con grafico a ciambella per categoria
+- Vista Conti con saldi (saldo iniziale + entrate − uscite)
+- **Assistente AI**: scrivi o detta «12 euro di pizza con la carta e ieri 30 di benzina in contanti» → Claude estrae le transazioni e le propone da confermare
+- Backup/ripristino in JSON
+
+## Uso
+
+Apri il sito e — su iPhone da Safari — **Condividi → Aggiungi a Home** per installarla come app.
+
+Per attivare l'assistente AI serve una chiave API Anthropic (da [console.anthropic.com](https://console.anthropic.com)), da incollare in **Altro → Assistente AI**. La chiave resta solo sul tuo dispositivo.
+
+## Privacy
+
+Il codice di questo repository non contiene dati personali. Spese, conti e chiave API vivono esclusivamente nel `localStorage` del browser/telefono e non vengono mai caricati qui.
+
+## Sviluppo locale
+
+```sh
+python3 -m http.server 8090
+```
+Poi apri http://localhost:8090

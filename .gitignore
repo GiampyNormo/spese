@@ -1,0 +1,9 @@
+# macOS
+.DS_Store
+
+# Backup esportati dall'app
+spese-backup-*.json
+
+# Editor
+.vscode/
+.idea/

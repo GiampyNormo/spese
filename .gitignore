@@ -7,3 +7,7 @@ spese-backup-*.json
 # Editor
 .vscode/
 .idea/
+
+# Script locali di pubblicazione (contengono percorsi del Mac)
+deploy.sh
+update.sh

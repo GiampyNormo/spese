@@ -18,7 +18,10 @@ Grafica dark ispirata a Money Manager. Vanilla HTML/CSS/JS, nessun build. Tutti 
 
 Apri il sito e — su iPhone da Safari — **Condividi → Aggiungi a Home** per installarla come app.
 
-Per attivare l'assistente AI serve una chiave API Anthropic (da [console.anthropic.com](https://console.anthropic.com)), da incollare in **Altro → Assistente AI**. La chiave resta solo sul tuo dispositivo.
+Per attivare l'assistente AI scegli un motore in **Altro → Assistente AI** e incolla la relativa chiave (resta solo sul tuo dispositivo):
+
+- **Google Gemini** (predefinito, **gratis**, senza carta di credito): crea la chiave su [aistudio.google.com/apikey](https://aistudio.google.com/apikey). Piano gratuito ampiamente sufficiente per uso personale.
+- **Claude / Anthropic** (a pagamento, frazioni di centesimo a spesa): chiave da [console.anthropic.com](https://console.anthropic.com).
 
 ## Privacy
 

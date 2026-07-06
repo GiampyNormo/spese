@@ -28,7 +28,10 @@ Regole:
 - "tipo" è "uscita" salvo sia chiaramente un incasso (stipendio, compenso, rimborso, "ho ricevuto", "mi hanno pagato").
 - "nota" è una descrizione breve e naturale con iniziale maiuscola (es. "Pizza con amici", "Benzina"). Mai vuota.
 - Scegli la categoria più specifica; usa "altro"/"altro_in" solo come ultima risorsa. Attrezzatura video/foto (obiettivi, luci, SD, treppiedi, ecc.) → "attrezzatura".
-- Se il testo non contiene alcuna transazione, restituisci l'array vuoto.`;
+- Se il testo non contiene alcuna transazione, restituisci l'array vuoto.
+
+Rispondi ESCLUSIVAMENTE con un oggetto JSON valido di questa forma, senza testo prima o dopo:
+{"transazioni": [{"tipo": "uscita|entrata", "importo": numero, "categoria": "id", "conto": "id", "data": "YYYY-MM-DD", "nota": "..."}]}`;
 }
 
 function buildSchema() {
@@ -100,6 +103,51 @@ async function parseWithClaude(text) {
 
   const parsed = JSON.parse(block.text);
   return (parsed.transazioni || []).map(sanitizeTx).filter(Boolean);
+}
+
+/* ---------- Google Gemini (gratis) ---------- */
+async function parseWithGemini(text) {
+  const key = state.settings.geminiKey;
+  if (!key) { const e = new Error('Aggiungi la tua chiave Gemini in Altro → Assistente AI'); e.nokey = true; throw e; }
+
+  const model = state.settings.geminiModel || 'gemini-2.5-flash';
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: buildSystemPrompt() }] },
+      contents: [{ role: 'user', parts: [{ text }] }],
+      generationConfig: { responseMimeType: 'application/json', temperature: 0 },
+    }),
+  });
+
+  if (!res.ok) {
+    let msg = `Errore Gemini (${res.status})`;
+    try {
+      const err = await res.json();
+      const m = err?.error?.message || '';
+      if (res.status === 400 && /API key not valid/i.test(m)) msg = 'Chiave Gemini non valida';
+      else if (res.status === 429) msg = 'Limite giornaliero gratuito raggiunto, riprova domani';
+      else if (m) msg = m;
+    } catch { /* body non JSON */ }
+    throw new Error(msg);
+  }
+
+  const data = await res.json();
+  if (data.promptFeedback?.blockReason) throw new Error('Richiesta bloccata dai filtri di sicurezza');
+  const cand = data.candidates?.[0];
+  const out = (cand?.content?.parts || []).map(p => p.text || '').join('').trim();
+  if (!out) throw new Error('Risposta vuota da Gemini');
+
+  const parsed = JSON.parse(out);
+  return (parsed.transazioni || []).map(sanitizeTx).filter(Boolean);
+}
+
+/* ---------- Dispatcher ---------- */
+async function parseWithAI(text) {
+  return state.settings.provider === 'anthropic'
+    ? parseWithClaude(text)
+    : parseWithGemini(text);
 }
 
 function sanitizeTx(t) {
@@ -181,10 +229,10 @@ $('#aiParse').addEventListener('click', async () => {
   $('#aiParse').disabled = true;
   aiParsed = [];
   renderAiResults();
-  setAiStatus('Claude sta interpretando', 'loading');
+  setAiStatus('L\'AI sta interpretando', 'loading');
 
   try {
-    const txs = await parseWithClaude(text);
+    const txs = await parseWithAI(text);
     if (!txs.length) {
       setAiStatus('Non ho trovato transazioni nel testo', 'err');
     } else {

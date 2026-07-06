@@ -42,7 +42,12 @@ function defaults() {
       { id: 'carta',    name: 'Carta',    icon: '💳', initial: 0 },
       { id: 'banca',    name: 'Banca',    icon: '🏦', initial: 0 },
     ],
-    settings: { apiKey: '', model: 'claude-opus-4-8', defaultAccount: 'carta' },
+    settings: {
+      provider: 'gemini',                 // 'gemini' (gratis) | 'anthropic' (a pagamento)
+      geminiKey: '', geminiModel: 'gemini-2.5-flash',
+      apiKey: '', model: 'claude-opus-4-8', // Anthropic
+      defaultAccount: 'carta',
+    },
   };
 }
 
@@ -337,16 +342,34 @@ function renderSettings() {
     <div class="settings-group">
       <div class="settings-title">✦ Assistente AI</div>
       <div class="settings-card">
-        <div class="row"><input class="input" type="password" id="setApiKey" placeholder="Chiave API Anthropic (sk-ant-…)" value="${escapeHtml(s.apiKey)}" autocomplete="off"></div>
-        <div class="row">
-          <select class="input" id="setModel">
-            <option value="claude-opus-4-8" ${s.model === 'claude-opus-4-8' ? 'selected' : ''}>Claude Opus 4.8 (consigliato)</option>
-            <option value="claude-sonnet-5" ${s.model === 'claude-sonnet-5' ? 'selected' : ''}>Claude Sonnet 5</option>
-            <option value="claude-haiku-4-5" ${s.model === 'claude-haiku-4-5' ? 'selected' : ''}>Claude Haiku 4.5 (più economico)</option>
+        <div class="row" style="justify-content:space-between">
+          <span style="font-size:14px">Motore</span>
+          <select class="input" id="setProvider" style="width:auto;min-width:180px">
+            <option value="gemini" ${s.provider === 'gemini' ? 'selected' : ''}>Google Gemini · gratis</option>
+            <option value="anthropic" ${s.provider === 'anthropic' ? 'selected' : ''}>Claude · a pagamento</option>
           </select>
         </div>
+        <div id="geminiFields" class="${s.provider === 'gemini' ? '' : 'hidden'}">
+          <div class="row"><input class="input" type="password" id="setGeminiKey" placeholder="Chiave API Gemini (AIza…)" value="${escapeHtml(s.geminiKey)}" autocomplete="off"></div>
+          <div class="row">
+            <select class="input" id="setGeminiModel">
+              <option value="gemini-2.5-flash" ${s.geminiModel === 'gemini-2.5-flash' ? 'selected' : ''}>Gemini 2.5 Flash (consigliato)</option>
+              <option value="gemini-2.5-flash-lite" ${s.geminiModel === 'gemini-2.5-flash-lite' ? 'selected' : ''}>Gemini 2.5 Flash-Lite (più veloce)</option>
+            </select>
+          </div>
+        </div>
+        <div id="anthropicFields" class="${s.provider === 'anthropic' ? '' : 'hidden'}">
+          <div class="row"><input class="input" type="password" id="setApiKey" placeholder="Chiave API Anthropic (sk-ant-…)" value="${escapeHtml(s.apiKey)}" autocomplete="off"></div>
+          <div class="row">
+            <select class="input" id="setModel">
+              <option value="claude-opus-4-8" ${s.model === 'claude-opus-4-8' ? 'selected' : ''}>Claude Opus 4.8</option>
+              <option value="claude-sonnet-5" ${s.model === 'claude-sonnet-5' ? 'selected' : ''}>Claude Sonnet 5</option>
+              <option value="claude-haiku-4-5" ${s.model === 'claude-haiku-4-5' ? 'selected' : ''}>Claude Haiku 4.5</option>
+            </select>
+          </div>
+        </div>
       </div>
-      <p class="settings-note">La chiave resta solo su questo dispositivo (localStorage) e viene usata per parlare con Claude. Creala su <b>console.anthropic.com</b>.</p>
+      <p class="settings-note" id="providerNote"></p>
     </div>
 
     <div class="settings-group">
@@ -391,6 +414,18 @@ function renderSettings() {
   $('#btnChangePin').addEventListener('click', () => Lock.changePin());
   $('#btnLockNow').addEventListener('click', () => location.reload());
 
+  const NOTE_GEMINI = 'Gratis e senza carta di credito. Crea la chiave su <b>aistudio.google.com/apikey</b>. Resta solo su questo dispositivo.';
+  const NOTE_ANTHROPIC = 'A consumo (frazioni di centesimo a spesa). Crea la chiave su <b>console.anthropic.com</b>. Resta solo su questo dispositivo.';
+  const applyProviderUI = () => {
+    $('#geminiFields').classList.toggle('hidden', s.provider !== 'gemini');
+    $('#anthropicFields').classList.toggle('hidden', s.provider !== 'anthropic');
+    $('#providerNote').innerHTML = s.provider === 'gemini' ? NOTE_GEMINI : NOTE_ANTHROPIC;
+  };
+  applyProviderUI();
+
+  $('#setProvider').addEventListener('change', (e) => { s.provider = e.target.value; save(); applyProviderUI(); });
+  $('#setGeminiKey').addEventListener('change', (e) => { s.geminiKey = e.target.value.trim(); save(); toast('Chiave salvata'); });
+  $('#setGeminiModel').addEventListener('change', (e) => { s.geminiModel = e.target.value; save(); });
   $('#setApiKey').addEventListener('change', (e) => { s.apiKey = e.target.value.trim(); save(); toast('Chiave salvata'); });
   $('#setModel').addEventListener('change', (e) => { s.model = e.target.value; save(); });
   $('#setDefAcc').addEventListener('change', (e) => { s.defaultAccount = e.target.value; save(); });
